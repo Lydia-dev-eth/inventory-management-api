@@ -1,3 +1,4 @@
+
 name: Django REST Framework Test Suite
 
 on:
@@ -10,10 +11,32 @@ jobs:
   run_tests:
     runs-on: ubuntu-latest
 
+    # Temporary PostgreSQL database for GitHub Actions
+    services:
+      postgres:
+        image: postgres:18.7
+        env:
+          POSTGRES_DB: test_db
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d test_db"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    # Environment variables Django reads in settings.py
     env:
-      # Common environment variables your Django settings might need
       SECRET_KEY: ci-test-secret-key-never-use-in-production
       DEBUG: "False"
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      DB_NAME: test_db
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_HOST: 127.0.0.1
+      DB_PORT: "5432"
 
     steps:
       - name: Checkout Code
@@ -22,13 +45,13 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.14' # Change to your project's Python version
-          cache: 'pip'          # Speeds up subsequent runs by caching dependencies
+          python-version: '3.14'
+          cache: 'pip'
 
       - name: Install Dependencies
         run: |
           python -m pip install --upgrade pip
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          pip install -r requirements.txt
 
       - name: Run Tests
         run: python manage.py test
