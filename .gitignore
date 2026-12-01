@@ -30,3 +30,4 @@ logs/
 # copies of database
 data_backup.json
 data_backup_utf8.json
+staticfiles/
